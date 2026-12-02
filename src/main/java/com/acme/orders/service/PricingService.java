@@ -17,8 +17,9 @@ public class PricingService {
         this.clock = clock;
     }
 
+    /** A coupon is valid up to and including its expiry date. */
     public void validate(Coupon coupon) {
-        if (!coupon.getExpiresAt().isAfter(LocalDate.now(clock))) {
+        if (coupon.getExpiresAt().isBefore(LocalDate.now(clock))) {
             throw new BusinessException("Coupon " + coupon.getCode() + " is expired");
         }
     }
