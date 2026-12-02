@@ -1,9 +1,10 @@
 package com.acme.orders.web.dto;
 
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 
 public record OrderItemRequest(
         @NotNull Long productId,
-        int quantity
+        @Min(1) int quantity
 ) {
 }
