@@ -1,5 +1,6 @@
 package com.acme.orders;
 
+import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -7,6 +8,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -66,5 +68,52 @@ class OrderApiTest {
     void returns404ForUnknownOrder() throws Exception {
         mvc.perform(get("/orders/999999"))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void returns404ForUnknownProductInOrder() throws Exception {
+        String body = """
+                {
+                  "customerId": 7,
+                  "items": [
+                    { "productId": 999999, "quantity": 1 }
+                  ]
+                }
+                """;
+
+        mvc.perform(post("/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Product not found: 999999"));
+    }
+
+    @Test
+    void unknownProductRejectsWholeOrderWithoutTouchingStock() throws Exception {
+        int before = stockOf(2);
+        String body = """
+                {
+                  "customerId": 7,
+                  "items": [
+                    { "productId": 2, "quantity": 1 },
+                    { "productId": 999999, "quantity": 1 }
+                  ]
+                }
+                """;
+
+        mvc.perform(post("/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Product not found: 999999"));
+
+        assertEquals(before, stockOf(2));
+    }
+
+    private int stockOf(long productId) throws Exception {
+        String json = mvc.perform(get("/products/" + productId))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        return JsonPath.read(json, "$.stock");
     }
 }

@@ -42,7 +42,8 @@ public class OrderService {
         Order order = new Order(request.customerId());
 
         for (OrderItemRequest itemRequest : request.items()) {
-            Product product = productRepository.findById(itemRequest.productId()).orElseThrow();
+            Product product = productRepository.findById(itemRequest.productId())
+                    .orElseThrow(() -> new NotFoundException("Product not found: " + itemRequest.productId()));
 
             if (product.getStock() < itemRequest.quantity()) {
                 throw new BusinessException("Insufficient stock for product " + product.getSku());
