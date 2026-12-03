@@ -15,7 +15,9 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class OrderService {
@@ -40,9 +42,10 @@ public class OrderService {
     @Transactional
     public Order create(CreateOrderRequest request) {
         Order order = new Order(request.customerId());
+        Map<Long, Product> products = lockProducts(request.items());
 
         for (OrderItemRequest itemRequest : request.items()) {
-            Product product = productRepository.findById(itemRequest.productId()).orElseThrow();
+            Product product = products.get(itemRequest.productId());
 
             if (product.getStock() < itemRequest.quantity()) {
                 throw new BusinessException("Insufficient stock for product " + product.getSku());
@@ -63,6 +66,21 @@ public class OrderService {
         Order saved = orderRepository.save(order);
         log.info("Order {} created for customer {}", saved.getId(), saved.getCustomerId());
         return saved;
+    }
+
+    /**
+     * Loads and row-locks every product in the order, so concurrent orders check and decrement stock one at a time.
+     * Products are locked in ascending id order to avoid deadlocks between orders containing the same products.
+     */
+    private Map<Long, Product> lockProducts(List<OrderItemRequest> items) {
+        Map<Long, Product> products = new HashMap<>();
+        items.stream()
+                .map(OrderItemRequest::productId)
+                .distinct()
+                .sorted()
+                .forEach(id -> products.put(id, productRepository.findByIdForUpdate(id)
+                        .orElseThrow(() -> new NotFoundException("Product not found: " + id))));
+        return products;
     }
 
     public Order get(Long id) {
