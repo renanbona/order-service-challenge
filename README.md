@@ -57,6 +57,9 @@ port, the panel, the API and the H2 console are all on that port instead.
 | LASTDAY15  | 15%      | today      |
 | EXPIRED20  | 20%      | yesterday  |
 
+"Today" and "yesterday" are computed at startup in the America/Sao_Paulo zone, from the application `Clock`
+(`ClockConfig`), the same clock that checks coupon expiry.
+
 ## Endpoints
 
 | Method | Path                             | Description                       |

@@ -15,6 +15,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.util.List;
 
 @Service
@@ -26,20 +27,23 @@ public class OrderService {
     private final ProductRepository productRepository;
     private final CouponRepository couponRepository;
     private final PricingService pricingService;
+    private final Clock clock;
 
     public OrderService(OrderRepository orderRepository,
                         ProductRepository productRepository,
                         CouponRepository couponRepository,
-                        PricingService pricingService) {
+                        PricingService pricingService,
+                        Clock clock) {
         this.orderRepository = orderRepository;
         this.productRepository = productRepository;
         this.couponRepository = couponRepository;
         this.pricingService = pricingService;
+        this.clock = clock;
     }
 
     @Transactional
     public Order create(CreateOrderRequest request) {
-        Order order = new Order(request.customerId());
+        Order order = new Order(request.customerId(), clock.instant());
 
         for (OrderItemRequest itemRequest : request.items()) {
             Product product = productRepository.findById(itemRequest.productId()).orElseThrow();

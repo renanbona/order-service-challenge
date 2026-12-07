@@ -50,10 +50,10 @@ public class Order {
     protected Order() {
     }
 
-    public Order(Long customerId) {
+    public Order(Long customerId, Instant createdAt) {
         this.customerId = customerId;
         this.status = OrderStatus.CREATED;
-        this.createdAt = Instant.now();
+        this.createdAt = createdAt;
     }
 
     public void addItem(OrderItem item) {
